@@ -68,7 +68,9 @@ def calcClusteringCoefficient(g):
 	results = g.transitivity_local_undirected(weights=None)
 	# else:
 	# 	results = g.transitivity_local_undirected(weights="weight")
-	return np.nan_to_num(results,0), np.nanmean(results)
+	results = np.asarray(results, dtype=float)
+	defined = np.isfinite(results)
+	return np.where(defined, results, 0), np.mean(results[defined]) if defined.any() else None
 
 def calcCoreness(g):
 	results = np.array(g.coreness(mode="ALL"))
@@ -86,7 +88,7 @@ def calcMatchIndex(g):
 			matchIndex[id] = len(sharedNei)/float(degree[node1]+degree[node2]-2)
 		else:
 			matchIndex[id] = 0
-	meanMatchIndex = np.mean(matchIndex)
+	meanMatchIndex = np.mean(matchIndex) if matchIndex.size else None
 	return None, meanMatchIndex
 
 def calcBetweenessCentrality(g):
@@ -109,18 +111,23 @@ def calcBetweennessCentralization(G):
 	return None,sum(max_temparr-i for i in temparr)/(vnum-1)
 
 def calcRichClubCoefficient(g, highest=True, scores=None, indices_only=False):
-	Trc = richClubPercentage
-	degree = np.array(g.degree())
-	edges = np.array(g.get_edgelist())
-	sourceDegree,targetDegree = degree[edges[:,0]],degree[edges[:,1]]
-	dT = int(np.percentile(degree,Trc))
-	indNodes = np.nonzero(degree>=dT)[0]
-	indEdges = np.nonzero((sourceDegree>=dT)&(targetDegree>=dT))[0]
-	if (indNodes.size>1):
-		RC = 2.*indEdges.size/(indNodes.size*(indNodes.size-1))
-	else:
-		RC = 0
-	return None,RC
+	# The denominator counts possible distinct links between different nodes.
+	# Loops and parallel edges cannot be part of that density.
+	if g.ecount() == 0:
+		return None, 0.0
+	if not g.is_simple():
+		g = g.copy()
+		g.simplify()
+	degree = np.asarray(g.degree())
+	cutoff = int(np.percentile(degree, richClubPercentage))
+	member = degree >= cutoff
+	size = int(member.sum())
+	if size < 2:
+		return None, 0.0
+	links = sum(member[source] and member[target] for source, target in g.get_edgelist())
+	numerator = links if g.is_directed() else 2 * links
+	return None, float(numerator / (size * (size - 1)))
+
 
 def calcDegreeAssortativity(g):
 	return None,g.assortativity_degree(directed=g.is_directed())
@@ -146,7 +153,7 @@ def getNeighborhoods(g,mode="ALL"):
 		return [[(e.target,1) if e.target!=i else (e.source,1) for e in g.es[g.incident(i,mode=mode)]] for i in range(g.vcount())]
 
 def calcModuleDegreeZScore(g,mode="ALL"):
-	if("Community" in g.vertex_attributes()):
+	if g.vcount() and "Community" in g.vertex_attributes():
 		Ci = reindexList(g.vs["Community"])
 	else:
 		return (None,None)
@@ -175,7 +182,7 @@ def calcModuleDegreeZScore(g,mode="ALL"):
 
 
 def calcParticipationCoeff(g,mode="ALL"):
-	if("Community" in g.vertex_attributes()):
+	if g.vcount() and "Community" in g.vertex_attributes():
 		Ci = reindexList(g.vs["Community"])
 	else:
 		return (None,None)
@@ -195,8 +202,9 @@ def calcParticipationCoeff(g,mode="ALL"):
 			communityDegrees[community]+=weight
 		kappasi[i] = np.sum(np.power(list(communityDegrees.values()),2))
 	
-	result = 1.0-kappasi/np.power(degrees,2.0)
-	result[degrees==0.0] = 0
+	nonzero = degrees != 0.0
+	result = np.zeros(degrees.shape)
+	result[nonzero] = 1.0 - kappasi[nonzero] / np.power(degrees[nonzero], 2.0)
 	return result,None
 
 
@@ -228,7 +236,7 @@ def isFloat(value):
 	try:
 		numericValue = float(value)
 		return np.isfinite(numericValue)
-	except ValueError:
+	except (ValueError, TypeError):
 		return False
 
 
@@ -238,7 +246,7 @@ class NumpyEncoder(json.JSONEncoder):
 			np.int16, np.int32, np.int64, np.uint8,
 			np.uint16, np.uint32, np.uint64)):
 			ret = int(obj)
-		elif isinstance(obj, (np.float_, np.float16, np.float32, np.float64)):
+		elif isinstance(obj, (np.floating,)):
 			ret = float(obj)
 		elif isinstance(obj, (np.ndarray,)): 
 			ret = obj.tolist()
@@ -246,7 +254,7 @@ class NumpyEncoder(json.JSONEncoder):
 			ret = json.JSONEncoder.default(self, obj)
 
 		if isinstance(ret, (float)):
-			if math.isnan(ret):
+			if not np.isfinite(ret):
 				ret = None
 
 		if isinstance(ret, (bytes, bytearray)):
@@ -309,10 +317,11 @@ with open(configFilename, "r") as fd:
 # "retain-weights":false,
 # "threshold": "none"
 
-richClubPercentage = 90
-
-if("richClubPercentage" in config):
-	richClubPercentage = config["richClubPercentage"];
+richClubPercentage = config.get("richClubPercentage", 90)
+if (isinstance(richClubPercentage, bool) or not isFloat(richClubPercentage)
+		or not 0 <= float(richClubPercentage) <= 100):
+	exitAppWithError("richClubPercentage must be a percentile between 0 and 100")
+richClubPercentage = float(richClubPercentage)
 
 networks = jgf.igraph.load(config["network"], compressed=True)
 
@@ -328,9 +337,10 @@ for network in tqdm(networks):
 		
 
 		if(nodePropData is not None):
-			network.vs[measurement] = nodePropData
+			network.vs[measurement] = np.asarray(nodePropData).tolist()
 
-		if(networkPropData is not None):
+		if networkPropData is not None and np.isfinite(networkPropData):
+			networkPropData = float(networkPropData)
 			if(nodePropData is not None): #Average measurement
 				network["Avg. "+measurement] = networkPropData
 			else:
