@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/brainlife/abcd-spec"><img src="https://img.shields.io/badge/ABCD_Spec-v1.1-green.svg" alt="ABCD Spec v1.1"></a>
-  <a href="https://doi.org/10.25663/brainlife.app.321"><img src="https://img.shields.io/badge/Brainlife-brainlife.app.321-blue.svg" alt="Run on brainlife.io"></a>
+  <a href="https://brainlife.io/app/6b0cea503f1eed74866a9267"><img src="https://img.shields.io/badge/Brainlife-0.2.1-blue.svg" alt="Run version 0.2.1 on brainlife.io"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-see_LICENSE-lightgrey.svg" alt="License"></a>
 </p>
 
@@ -24,7 +24,7 @@ Computes node measurements (degree, strength, clustering, coreness, betweenness 
 | **Outputs** | `generic/network` |
 | **Container** | `filsilva/cxnetwork:0.2.0` |
 | **Resources** | 1 CPUs · 6 GB memory · 1 h walltime |
-| **Run it** | [doi.org/10.25663/brainlife.app.321](https://doi.org/10.25663/brainlife.app.321) |
+| **Run it** | [Brainlife 0.2.1](https://brainlife.io/app/6b0cea503f1eed74866a9267) |
 
 #### Inputs
 
@@ -53,7 +53,7 @@ Computes node measurements (degree, strength, clustering, coreness, betweenness 
 
 ### On brainlife.io
 
-Open the App at [doi.org/10.25663/brainlife.app.321](https://doi.org/10.25663/brainlife.app.321), choose `generic/network` from your project, set the parameters and press **Execute**. The results are saved to your project as `generic/network`.
+Open the App at [Brainlife 0.2.1](https://brainlife.io/app/6b0cea503f1eed74866a9267), choose `generic/network` from your project, set the parameters and press **Execute**. The results are saved to your project as `generic/network`.
 
 ### Locally
 
@@ -127,7 +127,7 @@ Some statistics are calculated only for `directed` or `weighted` networks. Those
 
 If you use this App, please cite it, the software it builds on and brainlife.io:
 
-- Network Measurements. brainlife.io App. [doi:10.25663/brainlife.app.321](https://doi.org/10.25663/brainlife.app.321)
+- Network Measurements. Original brainlife.io app. [doi:10.25663/brainlife.app.321](https://doi.org/10.25663/brainlife.app.321)
 - Bassett DS, Sporns O. Network neuroscience. Nat Neurosci 20(3):353 (2017). [doi:10.1038/nn.4502](https://doi.org/10.1038/nn.4502)
 - Costa LdF, Rodrigues FA, Travieso G, Villas Boas PR. Characterization of complex networks: A survey of measurements. Adv Phys 56(1):167-242 (2007). [doi:10.1080/00018730601170527](https://doi.org/10.1080/00018730601170527)
 - Hayashi S, Caron BA, Heinsfeld AS, et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. *Nature Methods* 21:809–813 (2024). [doi:10.1038/s41592-024-02237-2](https://doi.org/10.1038/s41592-024-02237-2)
