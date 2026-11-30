@@ -114,3 +114,19 @@ This App only requires [singularity](https://www.sylabs.io/singularity/) to run.
 ./main.py config.json
 ```
 
+
+
+### Rich-club threshold and graph assumptions
+
+Locally, `richClubPercentage` is a degree percentile on a 0–100 scale. The
+runner defaults to 90 when the field is omitted; the bundled example
+configurations explicitly request 80. Nodes at or above the integer degree
+cutoff are included. The coefficient is the fraction of possible connections
+between these nodes, with directed connections counted separately and loops
+and parallel edges ignored. It is 0 when there are no edges or fewer than two
+eligible nodes.
+
+Community-based measurements require a `Community` node attribute. The runner
+updates each graph supplied in the input file, including null-model graphs
+when present. Weighted betweenness and diameter use weights as distances;
+preprocess signed or zero weights before requesting weighted path measures.
